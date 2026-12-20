@@ -1121,11 +1121,12 @@ function TerminalSessionViewport({
             const expectedPid = session.supportsConditionalWrites ? session.pid : undefined;
             const pidGuard = expectedPid === undefined ? {} : { expectedPid };
             if (!bracketed) {
-              // Only releases the server's hold, which also ends when that process exits.
+              // A full resync advances lifecycleVersion even when the same PTY still holds the paste.
               if (terminalRef.current === terminal) {
                 const current = appAtomRegistry.get(terminalSessionAtom);
-                if (current.version > 0 && current.lifecycleVersion !== lifecycleVersion) {
-                  return true;
+                if (current.version > 0) {
+                  if (current.status === "closed" || current.status === "exited") return true;
+                  if (current.pid !== null && current.pid !== session.pid) return true;
                 }
               }
               const result = await writeInputChunk("", undefined, {
