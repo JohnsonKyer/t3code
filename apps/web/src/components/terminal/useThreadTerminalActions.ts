@@ -139,7 +139,7 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
   };
 
   /** Splits input longer than one `terminal.write`, queued behind input typed into the drawer. */
-  const writeToTerminal = async (terminalId: string, data: string) => {
+  const writeToTerminal = async (terminalId: string, data: string, onBlocked: () => void) => {
     if (!threadRef || !canWrite()) return null;
     const { environmentId, threadId } = threadRef;
     const results: Array<Awaited<ReturnType<typeof writeTerminal>>> = [];
@@ -152,6 +152,10 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
         });
         results.push(result);
         return result._tag === "Success";
+      },
+      undefined,
+      () => {
+        if (results.length === 0) onBlocked();
       },
     );
     return results.find((result) => result._tag === "Failure") ?? results.at(-1) ?? null;
